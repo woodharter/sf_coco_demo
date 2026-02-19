@@ -1,0 +1,1168 @@
+# Snowskis and Company - Semantic View for Cortex Agent
+# A ski and snowboard retailer analytics model
+# Generated: February 2026
+
+name: snowskis_sales_analytics
+description: >
+  Analytics semantic view for Snowskis and Company, a ski and snowboard retailer.
+  This model enables natural language queries about sales performance, customer behavior,
+  product trends, and store operations across the retail network.
+
+tables:
+  # =============================================================================
+  # FACT TABLE - Sales Transactions
+  # =============================================================================
+  - name: fact_sales
+    description: >
+      Sales transactions at the line-item level. Each row represents a single product
+      sold in a transaction, including revenue, cost, discount, and profit information.
+    base_table:
+      database: SNOWSKIS
+      schema: ANALYTICS
+      table: FACT_SALES
+    primary_key:
+      columns:
+        - SALES_KEY
+    
+    dimensions:
+      - name: sales_key
+        description: Surrogate key for the sales transaction line
+        expr: SALES_KEY
+        data_type: NUMBER
+
+      - name: date_key
+        description: Foreign key to date dimension
+        expr: DATE_KEY
+        data_type: NUMBER
+
+      - name: customer_key
+        description: Foreign key to customer dimension
+        expr: CUSTOMER_KEY
+        data_type: NUMBER
+
+      - name: product_key
+        description: Foreign key to product dimension
+        expr: PRODUCT_KEY
+        data_type: NUMBER
+
+      - name: store_key
+        description: Foreign key to store dimension
+        expr: STORE_KEY
+        data_type: NUMBER
+
+      - name: employee_key
+        description: Foreign key to employee dimension
+        expr: EMPLOYEE_KEY
+        data_type: NUMBER
+
+      - name: promotion_key
+        description: Foreign key to promotion dimension
+        expr: PROMOTION_KEY
+        data_type: NUMBER
+
+      - name: transaction_id
+        synonyms:
+          - order id
+          - order number
+          - sale id
+        description: Unique identifier for the sales transaction
+        expr: TRANSACTION_ID
+        data_type: VARCHAR
+
+      - name: transaction_line
+        description: Line number within the transaction for multi-item orders
+        expr: TRANSACTION_LINE
+        data_type: NUMBER
+
+      - name: payment_method
+        synonyms:
+          - payment type
+          - how they paid
+        description: Method of payment (Credit, Debit, Cash, Gift Card)
+        expr: PAYMENT_METHOD
+        data_type: VARCHAR
+
+      - name: is_online_order
+        synonyms:
+          - online purchase
+          - web order
+        description: Whether the order was placed online (true/false)
+        expr: IS_ONLINE_ORDER
+        data_type: BOOLEAN
+
+      - name: order_channel
+        synonyms:
+          - sales channel
+          - purchase channel
+          - how ordered
+        description: Channel through which order was placed (In-Store, Web, Mobile App, Phone)
+        expr: ORDER_CHANNEL
+        data_type: VARCHAR
+
+      - name: transaction_timestamp
+        synonyms:
+          - sale time
+          - order time
+        description: Exact timestamp when the transaction occurred
+        expr: TRANSACTION_TIMESTAMP
+        data_type: TIMESTAMP
+
+    measures:
+      - name: quantity_sold
+        synonyms:
+          - units sold
+          - items sold
+          - volume
+        description: Number of units sold
+        expr: QUANTITY
+        data_type: NUMBER
+        default_aggregation: sum
+
+      - name: unit_price
+        description: Selling price per unit
+        expr: UNIT_PRICE
+        data_type: NUMBER
+        default_aggregation: avg
+
+      - name: unit_cost
+        description: Cost per unit to the company
+        expr: UNIT_COST
+        data_type: NUMBER
+        default_aggregation: avg
+
+      - name: discount_amount
+        synonyms:
+          - discount
+          - savings
+        description: Discount amount applied to the line item
+        expr: DISCOUNT_AMOUNT
+        data_type: NUMBER
+        default_aggregation: sum
+
+      - name: tax_amount
+        synonyms:
+          - tax
+          - sales tax
+        description: Tax amount on the line item
+        expr: TAX_AMOUNT
+        data_type: NUMBER
+        default_aggregation: sum
+
+      - name: gross_amount
+        synonyms:
+          - gross sales
+          - gross revenue
+        description: Gross sales amount before discounts (Quantity × Unit Price)
+        expr: GROSS_AMOUNT
+        data_type: NUMBER
+        default_aggregation: sum
+
+      - name: net_amount
+        synonyms:
+          - net sales
+          - net revenue
+          - revenue
+          - sales
+        description: Net sales amount after discounts and tax
+        expr: NET_AMOUNT
+        data_type: NUMBER
+        default_aggregation: sum
+
+      - name: profit_amount
+        synonyms:
+          - profit
+          - margin dollars
+          - earnings
+        description: Profit amount (Net Amount - Cost)
+        expr: PROFIT_AMOUNT
+        data_type: NUMBER
+        default_aggregation: sum
+
+  # =============================================================================
+  # DIMENSION TABLE - Date
+  # =============================================================================
+  - name: dim_date
+    description: >
+      Date dimension with calendar attributes and ski-season specific flags.
+      Use this to analyze trends by time period, season, and holidays.
+    base_table:
+      database: SNOWSKIS
+      schema: ANALYTICS
+      table: DIM_DATE
+    primary_key:
+      columns:
+        - DATE_KEY
+
+    dimensions:
+      - name: date_key
+        description: Surrogate key for the date (YYYYMMDD format)
+        expr: DATE_KEY
+        data_type: NUMBER
+
+      - name: full_date
+        synonyms:
+          - date
+          - calendar date
+          - day
+        description: The actual calendar date
+        expr: FULL_DATE
+        data_type: DATE
+
+      - name: day_of_week
+        description: Day of week number (0=Sunday, 6=Saturday)
+        expr: DAY_OF_WEEK
+        data_type: NUMBER
+
+      - name: day_name
+        synonyms:
+          - weekday
+          - day of week name
+        description: Name of the day (Monday, Tuesday, etc.)
+        expr: DAY_NAME
+        data_type: VARCHAR
+
+      - name: day_of_month
+        description: Day number within the month (1-31)
+        expr: DAY_OF_MONTH
+        data_type: NUMBER
+
+      - name: week_of_year
+        synonyms:
+          - week number
+          - week
+        description: Week number within the year (1-52)
+        expr: WEEK_OF_YEAR
+        data_type: NUMBER
+
+      - name: month_number
+        description: Month number (1-12)
+        expr: MONTH_NUMBER
+        data_type: NUMBER
+
+      - name: month_name
+        synonyms:
+          - month
+        description: Name of the month (January, February, etc.)
+        expr: MONTH_NAME
+        data_type: VARCHAR
+
+      - name: quarter
+        synonyms:
+          - calendar quarter
+          - qtr
+        description: Calendar quarter (1-4)
+        expr: QUARTER
+        data_type: NUMBER
+
+      - name: year
+        synonyms:
+          - calendar year
+        description: Calendar year
+        expr: YEAR
+        data_type: NUMBER
+
+      - name: fiscal_year
+        synonyms:
+          - fy
+        description: Fiscal year (July-June)
+        expr: FISCAL_YEAR
+        data_type: NUMBER
+
+      - name: fiscal_quarter
+        synonyms:
+          - fiscal qtr
+        description: Fiscal quarter within the fiscal year
+        expr: FISCAL_QUARTER
+        data_type: NUMBER
+
+      - name: is_weekend
+        synonyms:
+          - weekend
+          - saturday or sunday
+        description: Whether the day is a weekend (Saturday or Sunday)
+        expr: IS_WEEKEND
+        data_type: BOOLEAN
+
+      - name: is_holiday
+        synonyms:
+          - holiday
+        description: Whether the day is a recognized holiday
+        expr: IS_HOLIDAY
+        data_type: BOOLEAN
+
+      - name: holiday_name
+        description: Name of the holiday if applicable
+        expr: HOLIDAY_NAME
+        data_type: VARCHAR
+
+      - name: is_peak_ski_season
+        synonyms:
+          - peak season
+          - ski season
+          - winter season
+          - busy season
+        description: Whether the date falls in peak ski season (December-March)
+        expr: IS_PEAK_SKI_SEASON
+        data_type: BOOLEAN
+
+      - name: is_preseason
+        synonyms:
+          - preseason
+          - fall season
+          - pre-season
+        description: Whether the date is in preseason (September-November) when customers buy gear
+        expr: IS_PRESEASON
+        data_type: BOOLEAN
+
+      - name: season_name
+        synonyms:
+          - season
+        description: Season of the year (Winter, Spring, Summer, Fall)
+        expr: SEASON_NAME
+        data_type: VARCHAR
+
+  # =============================================================================
+  # DIMENSION TABLE - Customer
+  # =============================================================================
+  - name: dim_customer
+    description: >
+      Customer dimension with demographics, loyalty program status, and skiing preferences.
+      Use this to analyze customer segments and behavior patterns.
+    base_table:
+      database: SNOWSKIS
+      schema: ANALYTICS
+      table: DIM_CUSTOMER
+    primary_key:
+      columns:
+        - CUSTOMER_KEY
+
+    dimensions:
+      - name: customer_key
+        description: Surrogate key for the customer
+        expr: CUSTOMER_KEY
+        data_type: NUMBER
+
+      - name: customer_id
+        synonyms:
+          - customer number
+          - member id
+        description: Business identifier for the customer
+        expr: CUSTOMER_ID
+        data_type: VARCHAR
+
+      - name: customer_name
+        synonyms:
+          - name
+          - customer
+          - buyer
+        description: Full name of the customer
+        expr: FIRST_NAME || ' ' || LAST_NAME
+        data_type: VARCHAR
+
+      - name: first_name
+        description: Customer's first name
+        expr: FIRST_NAME
+        data_type: VARCHAR
+
+      - name: last_name
+        description: Customer's last name
+        expr: LAST_NAME
+        data_type: VARCHAR
+
+      - name: email
+        description: Customer email address
+        expr: EMAIL
+        data_type: VARCHAR
+
+      - name: customer_city
+        synonyms:
+          - city
+        description: City where the customer lives
+        expr: CITY
+        data_type: VARCHAR
+
+      - name: customer_state
+        synonyms:
+          - state
+        description: State where the customer lives
+        expr: STATE
+        data_type: VARCHAR
+
+      - name: customer_country
+        synonyms:
+          - country
+        description: Country where the customer lives
+        expr: COUNTRY
+        data_type: VARCHAR
+
+      - name: loyalty_tier
+        synonyms:
+          - loyalty level
+          - membership tier
+          - customer tier
+          - loyalty status
+        description: Customer loyalty program tier (Bronze, Silver, Gold, Platinum)
+        expr: LOYALTY_TIER
+        data_type: VARCHAR
+
+      - name: loyalty_points
+        synonyms:
+          - points
+          - reward points
+        description: Current loyalty points balance
+        expr: LOYALTY_POINTS
+        data_type: NUMBER
+
+      - name: acquisition_channel
+        synonyms:
+          - how acquired
+          - signup channel
+          - source
+        description: Channel through which customer was acquired (Online, In-Store, Referral, Social Media)
+        expr: ACQUISITION_CHANNEL
+        data_type: VARCHAR
+
+      - name: acquisition_date
+        synonyms:
+          - signup date
+          - join date
+        description: Date when customer first registered
+        expr: ACQUISITION_DATE
+        data_type: DATE
+
+      - name: preferred_sport
+        synonyms:
+          - sport preference
+          - activity
+        description: Customer's preferred winter sport (Skiing, Snowboarding, Both)
+        expr: PREFERRED_SPORT
+        data_type: VARCHAR
+
+      - name: skill_level
+        synonyms:
+          - experience level
+          - ability
+          - expertise
+        description: Customer's skill level (Beginner, Intermediate, Advanced, Expert)
+        expr: SKILL_LEVEL
+        data_type: VARCHAR
+
+      - name: customer_is_active
+        synonyms:
+          - active customer
+        description: Whether the customer account is active
+        expr: IS_ACTIVE
+        data_type: BOOLEAN
+
+  # =============================================================================
+  # DIMENSION TABLE - Product
+  # =============================================================================
+  - name: dim_product
+    description: >
+      Product dimension for ski and snowboard equipment, apparel, and accessories.
+      Use this to analyze sales by product category, brand, and specifications.
+    base_table:
+      database: SNOWSKIS
+      schema: ANALYTICS
+      table: DIM_PRODUCT
+    primary_key:
+      columns:
+        - PRODUCT_KEY
+
+    dimensions:
+      - name: product_key
+        description: Surrogate key for the product
+        expr: PRODUCT_KEY
+        data_type: NUMBER
+
+      - name: product_id
+        synonyms:
+          - sku
+          - item number
+        description: Business identifier for the product
+        expr: PRODUCT_ID
+        data_type: VARCHAR
+
+      - name: product_name
+        synonyms:
+          - product
+          - item
+          - item name
+        description: Name of the product
+        expr: PRODUCT_NAME
+        data_type: VARCHAR
+
+      - name: product_description
+        description: Detailed description of the product
+        expr: PRODUCT_DESCRIPTION
+        data_type: VARCHAR
+
+      - name: category
+        synonyms:
+          - product category
+          - product type
+          - type
+        description: Main product category (Skis, Snowboards, Boots, Bindings, Apparel, Accessories)
+        expr: CATEGORY
+        data_type: VARCHAR
+
+      - name: subcategory
+        synonyms:
+          - product subcategory
+          - sub-category
+        description: Product subcategory (All-Mountain, Powder, Park, Racing, etc.)
+        expr: SUBCATEGORY
+        data_type: VARCHAR
+
+      - name: brand
+        synonyms:
+          - manufacturer
+          - make
+        description: Product brand (Burton, Salomon, K2, Rossignol, etc.)
+        expr: BRAND
+        data_type: VARCHAR
+
+      - name: model_year
+        synonyms:
+          - year
+          - product year
+        description: Model year of the product
+        expr: MODEL_YEAR
+        data_type: NUMBER
+
+      - name: size
+        synonyms:
+          - product size
+        description: Product size
+        expr: SIZE
+        data_type: VARCHAR
+
+      - name: color
+        synonyms:
+          - product color
+        description: Product color
+        expr: COLOR
+        data_type: VARCHAR
+
+      - name: gender_target
+        synonyms:
+          - gender
+          - for whom
+        description: Target gender (Mens, Womens, Unisex, Kids)
+        expr: GENDER_TARGET
+        data_type: VARCHAR
+
+      - name: skill_level_target
+        synonyms:
+          - skill target
+          - for skill level
+        description: Target skill level (Beginner, Intermediate, Advanced, Expert)
+        expr: SKILL_LEVEL_TARGET
+        data_type: VARCHAR
+
+      - name: is_rental_eligible
+        synonyms:
+          - rentable
+          - for rental
+        description: Whether the product can be rented
+        expr: IS_RENTAL_ELIGIBLE
+        data_type: BOOLEAN
+
+      - name: product_is_active
+        synonyms:
+          - active product
+        description: Whether the product is currently active in the catalog
+        expr: IS_ACTIVE
+        data_type: BOOLEAN
+
+    measures:
+      - name: product_unit_cost
+        description: Cost per unit for the product
+        expr: UNIT_COST
+        data_type: NUMBER
+        default_aggregation: avg
+
+      - name: product_unit_price
+        synonyms:
+          - list price
+          - retail price
+        description: Retail price per unit
+        expr: UNIT_PRICE
+        data_type: NUMBER
+        default_aggregation: avg
+
+      - name: msrp
+        synonyms:
+          - suggested retail price
+        description: Manufacturer's suggested retail price
+        expr: MSRP
+        data_type: NUMBER
+        default_aggregation: avg
+
+  # =============================================================================
+  # DIMENSION TABLE - Store
+  # =============================================================================
+  - name: dim_store
+    description: >
+      Store dimension with location details and resort proximity information.
+      Use this to analyze performance by store, region, and store type.
+    base_table:
+      database: SNOWSKIS
+      schema: ANALYTICS
+      table: DIM_STORE
+    primary_key:
+      columns:
+        - STORE_KEY
+
+    dimensions:
+      - name: store_key
+        description: Surrogate key for the store
+        expr: STORE_KEY
+        data_type: NUMBER
+
+      - name: store_id
+        synonyms:
+          - store number
+        description: Business identifier for the store
+        expr: STORE_ID
+        data_type: VARCHAR
+
+      - name: store_name
+        synonyms:
+          - store
+          - location
+          - shop
+        description: Name of the store
+        expr: STORE_NAME
+        data_type: VARCHAR
+
+      - name: store_type
+        synonyms:
+          - type of store
+          - store format
+        description: Type of store (Flagship, Standard, Outlet, Resort)
+        expr: STORE_TYPE
+        data_type: VARCHAR
+
+      - name: store_city
+        synonyms:
+          - city
+        description: City where the store is located
+        expr: CITY
+        data_type: VARCHAR
+
+      - name: store_state
+        synonyms:
+          - state
+        description: State where the store is located
+        expr: STATE
+        data_type: VARCHAR
+
+      - name: store_country
+        synonyms:
+          - country
+        description: Country where the store is located
+        expr: COUNTRY
+        data_type: VARCHAR
+
+      - name: region
+        synonyms:
+          - store region
+          - territory
+          - area
+        description: Geographic region (West, Mountain, Northeast)
+        expr: REGION
+        data_type: VARCHAR
+
+      - name: nearest_resort
+        synonyms:
+          - closest resort
+          - nearby resort
+          - ski resort
+        description: Name of the nearest ski resort
+        expr: NEAREST_RESORT
+        data_type: VARCHAR
+
+      - name: distance_to_resort_mi
+        synonyms:
+          - distance to resort
+          - miles to resort
+        description: Distance in miles to the nearest ski resort
+        expr: DISTANCE_TO_RESORT_MI
+        data_type: NUMBER
+
+      - name: has_rental_shop
+        synonyms:
+          - rentals available
+          - offers rentals
+        description: Whether the store has a rental shop
+        expr: HAS_RENTAL_SHOP
+        data_type: BOOLEAN
+
+      - name: has_repair_shop
+        synonyms:
+          - repairs available
+          - offers repairs
+          - tuning available
+        description: Whether the store has a repair/tuning shop
+        expr: HAS_REPAIR_SHOP
+        data_type: BOOLEAN
+
+      - name: store_is_active
+        synonyms:
+          - active store
+          - open store
+        description: Whether the store is currently active
+        expr: IS_ACTIVE
+        data_type: BOOLEAN
+
+    measures:
+      - name: square_footage
+        synonyms:
+          - store size
+          - sq ft
+        description: Store size in square feet
+        expr: SQUARE_FOOTAGE
+        data_type: NUMBER
+        default_aggregation: avg
+
+  # =============================================================================
+  # DIMENSION TABLE - Employee
+  # =============================================================================
+  - name: dim_employee
+    description: >
+      Employee dimension for sales associates and store staff.
+      Use this to analyze sales performance by employee.
+    base_table:
+      database: SNOWSKIS
+      schema: ANALYTICS
+      table: DIM_EMPLOYEE
+    primary_key:
+      columns:
+        - EMPLOYEE_KEY
+
+    dimensions:
+      - name: employee_key
+        description: Surrogate key for the employee
+        expr: EMPLOYEE_KEY
+        data_type: NUMBER
+
+      - name: employee_id
+        synonyms:
+          - employee number
+          - staff id
+        description: Business identifier for the employee
+        expr: EMPLOYEE_ID
+        data_type: VARCHAR
+
+      - name: employee_name
+        synonyms:
+          - employee
+          - sales associate
+          - staff member
+          - rep
+        description: Full name of the employee
+        expr: FIRST_NAME || ' ' || LAST_NAME
+        data_type: VARCHAR
+
+      - name: job_title
+        synonyms:
+          - title
+          - position
+          - role
+        description: Employee's job title
+        expr: JOB_TITLE
+        data_type: VARCHAR
+
+      - name: department
+        synonyms:
+          - dept
+        description: Department the employee works in
+        expr: DEPARTMENT
+        data_type: VARCHAR
+
+      - name: is_certified_tech
+        synonyms:
+          - certified
+          - technician
+        description: Whether employee is certified for equipment tuning
+        expr: IS_CERTIFIED_TECH
+        data_type: BOOLEAN
+
+      - name: certifications
+        description: List of certifications held (Boot Fitting, Binding Mount, etc.)
+        expr: CERTIFICATIONS
+        data_type: VARCHAR
+
+      - name: employee_is_active
+        synonyms:
+          - active employee
+          - current employee
+        description: Whether the employee is currently active
+        expr: IS_ACTIVE
+        data_type: BOOLEAN
+
+    measures:
+      - name: commission_rate
+        synonyms:
+          - commission
+          - commission percentage
+        description: Employee's commission rate on sales
+        expr: COMMISSION_RATE
+        data_type: NUMBER
+        default_aggregation: avg
+
+  # =============================================================================
+  # DIMENSION TABLE - Promotion
+  # =============================================================================
+  - name: dim_promotion
+    description: >
+      Promotion dimension for marketing campaigns and discount programs.
+      Use this to analyze the effectiveness of promotional activities.
+    base_table:
+      database: SNOWSKIS
+      schema: ANALYTICS
+      table: DIM_PROMOTION
+    primary_key:
+      columns:
+        - PROMOTION_KEY
+
+    dimensions:
+      - name: promotion_key
+        description: Surrogate key for the promotion
+        expr: PROMOTION_KEY
+        data_type: NUMBER
+
+      - name: promotion_id
+        synonyms:
+          - promo code
+          - campaign id
+        description: Business identifier for the promotion
+        expr: PROMOTION_ID
+        data_type: VARCHAR
+
+      - name: promotion_name
+        synonyms:
+          - promotion
+          - campaign
+          - promo
+          - sale
+        description: Name of the promotion
+        expr: PROMOTION_NAME
+        data_type: VARCHAR
+
+      - name: promotion_description
+        description: Detailed description of the promotion
+        expr: PROMOTION_DESCRIPTION
+        data_type: VARCHAR
+
+      - name: promotion_type
+        synonyms:
+          - promo type
+          - campaign type
+        description: Type of promotion (Seasonal Sale, Clearance, Holiday, Loyalty, Bundle)
+        expr: PROMOTION_TYPE
+        data_type: VARCHAR
+
+      - name: discount_type
+        synonyms:
+          - type of discount
+        description: Type of discount (Percentage, Fixed Amount, BOGO, Bundle)
+        expr: DISCOUNT_TYPE
+        data_type: VARCHAR
+
+      - name: target_category
+        synonyms:
+          - promo category
+          - applies to
+        description: Product category the promotion targets (specific category or ALL)
+        expr: TARGET_CATEGORY
+        data_type: VARCHAR
+
+      - name: target_loyalty_tier
+        synonyms:
+          - promo tier
+          - eligible tier
+        description: Loyalty tier the promotion targets (specific tier or ALL)
+        expr: TARGET_LOYALTY_TIER
+        data_type: VARCHAR
+
+      - name: marketing_channel
+        synonyms:
+          - promo channel
+          - advertised on
+        description: Channel used to market the promotion (Email, Social, In-Store, Web)
+        expr: MARKETING_CHANNEL
+        data_type: VARCHAR
+
+      - name: promotion_start_date
+        synonyms:
+          - start date
+          - promo start
+        description: Start date of the promotion
+        expr: START_DATE
+        data_type: DATE
+
+      - name: promotion_end_date
+        synonyms:
+          - end date
+          - promo end
+        description: End date of the promotion
+        expr: END_DATE
+        data_type: DATE
+
+      - name: promotion_is_active
+        synonyms:
+          - active promotion
+        description: Whether the promotion is currently active
+        expr: IS_ACTIVE
+        data_type: BOOLEAN
+
+    measures:
+      - name: discount_value
+        synonyms:
+          - discount amount
+          - promo value
+        description: Value of the discount (percentage or dollar amount)
+        expr: DISCOUNT_VALUE
+        data_type: NUMBER
+        default_aggregation: avg
+
+      - name: minimum_purchase
+        synonyms:
+          - min purchase
+          - spend threshold
+        description: Minimum purchase amount to qualify for promotion
+        expr: MINIMUM_PURCHASE
+        data_type: NUMBER
+        default_aggregation: avg
+
+      - name: budget_amount
+        synonyms:
+          - promo budget
+          - campaign budget
+        description: Budget allocated to the promotion
+        expr: BUDGET_AMOUNT
+        data_type: NUMBER
+        default_aggregation: sum
+
+# =============================================================================
+# RELATIONSHIPS - How tables join together
+# =============================================================================
+relationships:
+  - name: sales_to_date
+    left_table: fact_sales
+    right_table: dim_date
+    relationship_columns:
+      - left_column: DATE_KEY
+        right_column: DATE_KEY
+    join_type: inner
+    relationship_type: many_to_one
+
+  - name: sales_to_customer
+    left_table: fact_sales
+    right_table: dim_customer
+    relationship_columns:
+      - left_column: CUSTOMER_KEY
+        right_column: CUSTOMER_KEY
+    join_type: left_outer
+    relationship_type: many_to_one
+
+  - name: sales_to_product
+    left_table: fact_sales
+    right_table: dim_product
+    relationship_columns:
+      - left_column: PRODUCT_KEY
+        right_column: PRODUCT_KEY
+    join_type: inner
+    relationship_type: many_to_one
+
+  - name: sales_to_store
+    left_table: fact_sales
+    right_table: dim_store
+    relationship_columns:
+      - left_column: STORE_KEY
+        right_column: STORE_KEY
+    join_type: inner
+    relationship_type: many_to_one
+
+  - name: sales_to_employee
+    left_table: fact_sales
+    right_table: dim_employee
+    relationship_columns:
+      - left_column: EMPLOYEE_KEY
+        right_column: EMPLOYEE_KEY
+    join_type: left_outer
+    relationship_type: many_to_one
+
+  - name: sales_to_promotion
+    left_table: fact_sales
+    right_table: dim_promotion
+    relationship_columns:
+      - left_column: PROMOTION_KEY
+        right_column: PROMOTION_KEY
+    join_type: left_outer
+    relationship_type: many_to_one
+
+# =============================================================================
+# VERIFIED QUERIES - Sample questions this model can answer
+# =============================================================================
+verified_queries:
+  - name: total_revenue_by_region
+    question: What is the total revenue by region?
+    verified_at: 1708300800
+    verified_by: cortex_code
+    sql: |
+      SELECT 
+        dim_store.REGION,
+        SUM(fact_sales.NET_AMOUNT) AS total_revenue
+      FROM SNOWSKIS.ANALYTICS.FACT_SALES fact_sales
+      JOIN SNOWSKIS.ANALYTICS.DIM_STORE dim_store 
+        ON fact_sales.STORE_KEY = dim_store.STORE_KEY
+      GROUP BY dim_store.REGION
+      ORDER BY total_revenue DESC
+
+  - name: sales_by_product_category
+    question: What are the sales by product category?
+    verified_at: 1708300800
+    verified_by: cortex_code
+    sql: |
+      SELECT 
+        dim_product.CATEGORY,
+        SUM(fact_sales.NET_AMOUNT) AS total_revenue,
+        SUM(fact_sales.QUANTITY) AS units_sold
+      FROM SNOWSKIS.ANALYTICS.FACT_SALES fact_sales
+      JOIN SNOWSKIS.ANALYTICS.DIM_PRODUCT dim_product 
+        ON fact_sales.PRODUCT_KEY = dim_product.PRODUCT_KEY
+      GROUP BY dim_product.CATEGORY
+      ORDER BY total_revenue DESC
+
+  - name: top_brands_by_revenue
+    question: Which brands generate the most revenue?
+    verified_at: 1708300800
+    verified_by: cortex_code
+    sql: |
+      SELECT 
+        dim_product.BRAND,
+        SUM(fact_sales.NET_AMOUNT) AS total_revenue,
+        SUM(fact_sales.PROFIT_AMOUNT) AS total_profit
+      FROM SNOWSKIS.ANALYTICS.FACT_SALES fact_sales
+      JOIN SNOWSKIS.ANALYTICS.DIM_PRODUCT dim_product 
+        ON fact_sales.PRODUCT_KEY = dim_product.PRODUCT_KEY
+      GROUP BY dim_product.BRAND
+      ORDER BY total_revenue DESC
+
+  - name: sales_by_loyalty_tier
+    question: How do sales break down by customer loyalty tier?
+    verified_at: 1708300800
+    verified_by: cortex_code
+    sql: |
+      SELECT 
+        dim_customer.LOYALTY_TIER,
+        COUNT(DISTINCT fact_sales.TRANSACTION_ID) AS transaction_count,
+        SUM(fact_sales.NET_AMOUNT) AS total_revenue,
+        AVG(fact_sales.NET_AMOUNT) AS avg_transaction_value
+      FROM SNOWSKIS.ANALYTICS.FACT_SALES fact_sales
+      JOIN SNOWSKIS.ANALYTICS.DIM_CUSTOMER dim_customer 
+        ON fact_sales.CUSTOMER_KEY = dim_customer.CUSTOMER_KEY
+      GROUP BY dim_customer.LOYALTY_TIER
+      ORDER BY total_revenue DESC
+
+  - name: peak_season_vs_offseason
+    question: How do sales compare during peak ski season versus off-season?
+    verified_at: 1708300800
+    verified_by: cortex_code
+    sql: |
+      SELECT 
+        CASE WHEN dim_date.IS_PEAK_SKI_SEASON THEN 'Peak Season' ELSE 'Off Season' END AS season_type,
+        SUM(fact_sales.NET_AMOUNT) AS total_revenue,
+        SUM(fact_sales.QUANTITY) AS units_sold,
+        COUNT(DISTINCT fact_sales.TRANSACTION_ID) AS transactions
+      FROM SNOWSKIS.ANALYTICS.FACT_SALES fact_sales
+      JOIN SNOWSKIS.ANALYTICS.DIM_DATE dim_date 
+        ON fact_sales.DATE_KEY = dim_date.DATE_KEY
+      GROUP BY dim_date.IS_PEAK_SKI_SEASON
+      ORDER BY total_revenue DESC
+
+  - name: monthly_sales_trend
+    question: What is the monthly sales trend?
+    verified_at: 1708300800
+    verified_by: cortex_code
+    sql: |
+      SELECT 
+        dim_date.YEAR,
+        dim_date.MONTH_NAME,
+        dim_date.MONTH_NUMBER,
+        SUM(fact_sales.NET_AMOUNT) AS total_revenue,
+        SUM(fact_sales.PROFIT_AMOUNT) AS total_profit
+      FROM SNOWSKIS.ANALYTICS.FACT_SALES fact_sales
+      JOIN SNOWSKIS.ANALYTICS.DIM_DATE dim_date 
+        ON fact_sales.DATE_KEY = dim_date.DATE_KEY
+      GROUP BY dim_date.YEAR, dim_date.MONTH_NAME, dim_date.MONTH_NUMBER
+      ORDER BY dim_date.YEAR, dim_date.MONTH_NUMBER
+
+  - name: top_selling_products
+    question: What are the top 10 best selling products?
+    verified_at: 1708300800
+    verified_by: cortex_code
+    sql: |
+      SELECT 
+        dim_product.PRODUCT_NAME,
+        dim_product.BRAND,
+        dim_product.CATEGORY,
+        SUM(fact_sales.QUANTITY) AS units_sold,
+        SUM(fact_sales.NET_AMOUNT) AS total_revenue
+      FROM SNOWSKIS.ANALYTICS.FACT_SALES fact_sales
+      JOIN SNOWSKIS.ANALYTICS.DIM_PRODUCT dim_product 
+        ON fact_sales.PRODUCT_KEY = dim_product.PRODUCT_KEY
+      GROUP BY dim_product.PRODUCT_NAME, dim_product.BRAND, dim_product.CATEGORY
+      ORDER BY units_sold DESC
+      LIMIT 10
+
+  - name: store_performance
+    question: How are stores performing?
+    verified_at: 1708300800
+    verified_by: cortex_code
+    sql: |
+      SELECT 
+        dim_store.STORE_NAME,
+        dim_store.REGION,
+        dim_store.STORE_TYPE,
+        SUM(fact_sales.NET_AMOUNT) AS total_revenue,
+        SUM(fact_sales.PROFIT_AMOUNT) AS total_profit,
+        COUNT(DISTINCT fact_sales.TRANSACTION_ID) AS transactions
+      FROM SNOWSKIS.ANALYTICS.FACT_SALES fact_sales
+      JOIN SNOWSKIS.ANALYTICS.DIM_STORE dim_store 
+        ON fact_sales.STORE_KEY = dim_store.STORE_KEY
+      GROUP BY dim_store.STORE_NAME, dim_store.REGION, dim_store.STORE_TYPE
+      ORDER BY total_revenue DESC
+
+  - name: sales_by_order_channel
+    question: What are sales by order channel?
+    verified_at: 1708300800
+    verified_by: cortex_code
+    sql: |
+      SELECT 
+        fact_sales.ORDER_CHANNEL,
+        SUM(fact_sales.NET_AMOUNT) AS total_revenue,
+        COUNT(DISTINCT fact_sales.TRANSACTION_ID) AS transactions,
+        AVG(fact_sales.NET_AMOUNT) AS avg_order_value
+      FROM SNOWSKIS.ANALYTICS.FACT_SALES fact_sales
+      GROUP BY fact_sales.ORDER_CHANNEL
+      ORDER BY total_revenue DESC
+
+  - name: skiing_vs_snowboarding_revenue
+    question: How does revenue compare between skiing and snowboarding customers?
+    verified_at: 1708300800
+    verified_by: cortex_code
+    sql: |
+      SELECT 
+        dim_customer.PREFERRED_SPORT,
+        SUM(fact_sales.NET_AMOUNT) AS total_revenue,
+        COUNT(DISTINCT dim_customer.CUSTOMER_KEY) AS customer_count,
+        AVG(fact_sales.NET_AMOUNT) AS avg_transaction
+      FROM SNOWSKIS.ANALYTICS.FACT_SALES fact_sales
+      JOIN SNOWSKIS.ANALYTICS.DIM_CUSTOMER dim_customer 
+        ON fact_sales.CUSTOMER_KEY = dim_customer.CUSTOMER_KEY
+      GROUP BY dim_customer.PREFERRED_SPORT
+      ORDER BY total_revenue DESC
