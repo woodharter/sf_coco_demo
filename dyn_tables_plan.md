@@ -178,3 +178,175 @@ SELECT * FROM SNOWSKIS.ANALYTICS.DT_DAILY_SALES_SUMMARY;
   - Use `'DOWNSTREAM'` if other DTs depend on this one
 - **WAREHOUSE**: Change `COMPUTE_WH` to your warehouse name
 - The original view `V_DAILY_SALES_SUMMARY` remains unchanged - you can keep both
+
+---
+
+## Demo Script: Dynamic Table in Action
+
+This script demonstrates how the dynamic table automatically refreshes when new data is added.
+
+### Step 1: Check Current State (Before)
+
+Run this query to see the latest data in the dynamic table:
+
+```sql
+-- Show the most recent sales dates in the dynamic table
+SELECT 
+    FULL_DATE,
+    SUM(TRANSACTION_COUNT) AS TOTAL_TRANSACTIONS,
+    SUM(NET_SALES) AS TOTAL_NET_SALES
+FROM SNOWSKIS.ANALYTICS.DT_DAILY_SALES_SUMMARY
+GROUP BY FULL_DATE
+ORDER BY FULL_DATE DESC
+LIMIT 5;
+```
+
+**Note the latest date** - new data will appear after this date.
+
+### Step 2: Insert New Sales Data
+
+Run this query to generate random new sales transactions for today:
+
+```sql
+-- First, ensure today's date exists in DIM_DATE (if not already there)
+INSERT INTO SNOWSKIS.ANALYTICS.DIM_DATE
+SELECT 
+    TO_NUMBER(TO_CHAR(CURRENT_DATE(), 'YYYYMMDD')) AS DATE_KEY,
+    CURRENT_DATE() AS FULL_DATE,
+    DAYOFWEEK(CURRENT_DATE()) AS DAY_OF_WEEK,
+    DAYNAME(CURRENT_DATE()) AS DAY_NAME,
+    DAY(CURRENT_DATE()) AS DAY_OF_MONTH,
+    DAYOFYEAR(CURRENT_DATE()) AS DAY_OF_YEAR,
+    WEEKOFYEAR(CURRENT_DATE()) AS WEEK_OF_YEAR,
+    MONTH(CURRENT_DATE()) AS MONTH_NUMBER,
+    MONTHNAME(CURRENT_DATE()) AS MONTH_NAME,
+    QUARTER(CURRENT_DATE()) AS QUARTER,
+    YEAR(CURRENT_DATE()) AS YEAR,
+    CASE WHEN MONTH(CURRENT_DATE()) >= 7 THEN YEAR(CURRENT_DATE()) + 1 ELSE YEAR(CURRENT_DATE()) END AS FISCAL_YEAR,
+    CASE 
+        WHEN MONTH(CURRENT_DATE()) IN (7,8,9) THEN 1
+        WHEN MONTH(CURRENT_DATE()) IN (10,11,12) THEN 2
+        WHEN MONTH(CURRENT_DATE()) IN (1,2,3) THEN 3
+        ELSE 4 
+    END AS FISCAL_QUARTER,
+    DAYOFWEEK(CURRENT_DATE()) IN (0, 6) AS IS_WEEKEND,
+    FALSE AS IS_HOLIDAY,
+    NULL AS HOLIDAY_NAME,
+    MONTH(CURRENT_DATE()) IN (12, 1, 2, 3) AS IS_PEAK_SKI_SEASON,
+    MONTH(CURRENT_DATE()) IN (9, 10, 11) AS IS_PRESEASON,
+    CASE 
+        WHEN MONTH(CURRENT_DATE()) IN (12, 1, 2) THEN 'Winter'
+        WHEN MONTH(CURRENT_DATE()) IN (3, 4, 5) THEN 'Spring'
+        WHEN MONTH(CURRENT_DATE()) IN (6, 7, 8) THEN 'Summer'
+        ELSE 'Fall'
+    END AS SEASON_NAME
+WHERE NOT EXISTS (
+    SELECT 1 FROM SNOWSKIS.ANALYTICS.DIM_DATE 
+    WHERE DATE_KEY = TO_NUMBER(TO_CHAR(CURRENT_DATE(), 'YYYYMMDD'))
+);
+
+-- Now insert 25 new random sales transactions for today
+INSERT INTO SNOWSKIS.ANALYTICS.FACT_SALES
+WITH new_sales AS (
+    SELECT 
+        ROW_NUMBER() OVER (ORDER BY RANDOM()) + 
+            (SELECT COALESCE(MAX(SALES_KEY), 0) FROM SNOWSKIS.ANALYTICS.FACT_SALES) AS SALES_KEY,
+        'TXN-DEMO-' || LPAD(ROW_NUMBER() OVER (ORDER BY RANDOM())::VARCHAR, 5, '0') AS TRANSACTION_ID,
+        1 AS TRANSACTION_LINE,
+        TO_NUMBER(TO_CHAR(CURRENT_DATE(), 'YYYYMMDD')) AS DATE_KEY,
+        -- Random customer (1-500)
+        UNIFORM(1, 500, RANDOM()) AS CUSTOMER_KEY,
+        -- Random product (1-80)
+        UNIFORM(1, 80, RANDOM()) AS PRODUCT_KEY,
+        -- Random store (1-10)
+        UNIFORM(1, 10, RANDOM()) AS STORE_KEY,
+        -- Random employee (1-20)
+        UNIFORM(1, 20, RANDOM()) AS EMPLOYEE_KEY,
+        -- No promotion for simplicity
+        NULL AS PROMOTION_KEY,
+        -- Random quantity 1-3
+        UNIFORM(1, 3, RANDOM()) AS QUANTITY
+    FROM TABLE(GENERATOR(ROWCOUNT => 25))
+)
+SELECT 
+    s.SALES_KEY,
+    s.TRANSACTION_ID,
+    s.TRANSACTION_LINE,
+    s.DATE_KEY,
+    s.CUSTOMER_KEY,
+    s.PRODUCT_KEY,
+    s.STORE_KEY,
+    s.EMPLOYEE_KEY,
+    s.PROMOTION_KEY,
+    s.QUANTITY,
+    p.UNIT_PRICE,
+    p.UNIT_COST,
+    0 AS DISCOUNT_AMOUNT,
+    ROUND(p.UNIT_PRICE * s.QUANTITY * 0.08, 2) AS TAX_AMOUNT,
+    ROUND(p.UNIT_PRICE * s.QUANTITY, 2) AS GROSS_AMOUNT,
+    ROUND(p.UNIT_PRICE * s.QUANTITY * 1.08, 2) AS NET_AMOUNT,
+    ROUND((p.UNIT_PRICE - p.UNIT_COST) * s.QUANTITY, 2) AS PROFIT_AMOUNT,
+    CASE UNIFORM(1, 4, RANDOM()) 
+        WHEN 1 THEN 'Credit'
+        WHEN 2 THEN 'Debit'
+        WHEN 3 THEN 'Cash'
+        ELSE 'Gift Card'
+    END AS PAYMENT_METHOD,
+    FALSE AS IS_ONLINE_ORDER,
+    'In-Store' AS ORDER_CHANNEL,
+    CURRENT_TIMESTAMP() AS TRANSACTION_TIMESTAMP,
+    CURRENT_TIMESTAMP() AS CREATED_AT
+FROM new_sales s
+JOIN SNOWSKIS.ANALYTICS.DIM_PRODUCT p ON s.PRODUCT_KEY = p.PRODUCT_KEY;
+```
+
+**Confirm the insert**: 
+```sql
+SELECT COUNT(*) AS new_rows 
+FROM SNOWSKIS.ANALYTICS.FACT_SALES 
+WHERE DATE_KEY = TO_NUMBER(TO_CHAR(CURRENT_DATE(), 'YYYYMMDD'));
+```
+
+### Step 3: Trigger a Refresh (Optional - for immediate results)
+
+The dynamic table will refresh automatically based on TARGET_LAG. To see results immediately:
+
+```sql
+-- Force an immediate refresh
+ALTER DYNAMIC TABLE SNOWSKIS.ANALYTICS.DT_DAILY_SALES_SUMMARY REFRESH;
+
+-- Check refresh status
+SELECT * 
+FROM TABLE(INFORMATION_SCHEMA.DYNAMIC_TABLE_REFRESH_HISTORY(
+    NAME => 'SNOWSKIS.ANALYTICS.DT_DAILY_SALES_SUMMARY'
+))
+ORDER BY REFRESH_END_TIME DESC
+LIMIT 3;
+```
+
+### Step 4: Verify New Data Appears (After)
+
+Re-run the same query from Step 1:
+
+```sql
+-- Show the most recent sales dates in the dynamic table
+SELECT 
+    FULL_DATE,
+    SUM(TRANSACTION_COUNT) AS TOTAL_TRANSACTIONS,
+    SUM(NET_SALES) AS TOTAL_NET_SALES
+FROM SNOWSKIS.ANALYTICS.DT_DAILY_SALES_SUMMARY
+GROUP BY FULL_DATE
+ORDER BY FULL_DATE DESC
+LIMIT 5;
+```
+
+**You should now see today's date** with the 25 new transactions reflected in the dynamic table.
+
+### Demo Talking Points
+
+1. **Before**: Dynamic table shows data through the last loaded date
+2. **Insert**: New sales data added to FACT_SALES (source table)
+3. **Refresh**: Dynamic table automatically detects changes and refreshes
+4. **After**: New data appears without manually rebuilding anything
+
+This demonstrates the "set it and forget it" nature of dynamic tables - they keep themselves up to date automatically.
